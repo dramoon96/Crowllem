@@ -1459,7 +1459,7 @@ const nova=()=>({id:Date.now().toString(36),sistema:(typeof sistemaSel==='functi
 let db={fichas:[],atual:null};
 try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
 const F=()=>db.fichas.find(f=>f.id===db.atual)||db.fichas[0];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){};if(typeof snap==='function')snap();if(typeof nvAgendar==='function')nvAgendar()};
+let memAviso=0;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){if(Date.now()-memAviso>20000){memAviso=Date.now();setTimeout(()=>{try{toast('⚠️ Memória do navegador cheia','A última mudança pode não ficar salva neste aparelho. Apague fichas ou imagens que não usa.','','')}catch(_){}},0)}};if(typeof snap==='function')snap();if(typeof nvAgendar==='function')nvAgendar()};
 const num=v=>Number(v)||0;
 const O=(f,k)=>f[k]||(f[k]={});
 const raceData=f=>f.raca?RACAS_DATA[f.raca]||null:null;
@@ -2154,6 +2154,8 @@ function irPara(v,extra){ctx={...(ctx||{}),v,...(extra||{})};saveCtx();for(const
  if(v==='home')drawHome();if(v==='roteiro')rtMontar();if(v==='mesa')msMontar();if(v==='livro'){$('lvQ').value='';let id='criacao';try{id=localStorage.getItem('crowllem-livro')||id}catch(e){}if(!LV_FLAT.some(c=>c.id===id))id='criacao';abrirCap(id)}if(v==='camp')drawCamp();if(v==='ficha'){if(!db.fichas.length){const n=nova();if(conta)n.dono=conta.nome;db.fichas.push(n);db.atual=n.id;save()}const c=campAtual();$('ctxBar').hidden=false;const fc=F(),npc=fc&&fc.tipo==='npc',cf=fc&&campDaFicha(fc.id);$('ctxTxt').innerHTML=cf?`${npc?'NPC':'Ficha'} na campanha <b>${esc(cf.nome)}</b>`:npc?'NPC teste, fora de campanha':'Ficha teste, fora de campanha';$('ctxAdd').hidden=!!cf;all()}
  const h=v==='home'?'inicio':v==='camp'?'campanha':v==='livro'?'livro':v==='roteiro'?'roteiro':v==='mesa'?'mesa':'ficha';try{if(location.hash!=='#'+h)history.replaceState(null,'','#'+h)}catch(e){}try{scrollTo(0,0)}catch(e){}}
 const UK='crowllem-usuarios';let usuarios={};try{usuarios=JSON.parse(localStorage.getItem(UK))||{}}catch(e){}
+function adotaOrfas(){if(!conta)return 0;const meu=String(conta.nome).toLowerCase();let n=0;for(const f of db.fichas){const d=String(f.dono||'').toLowerCase();if(d===meu)continue;if(f.dono&&usuarios[d])continue;if(camps.some(c=>(c.membros||[]).some(m=>m.fichaId===f.id||(m.fichas||[]).includes(f.id))||(c.npcs||[]).includes(f.id)))continue;f.dono=conta.nome;n++}if(n){save();try{if(!$('vHome').hidden)drawHome()}catch(_){}}return n}
+setTimeout(adotaOrfas,0);
 let contaModo='entrar';
 function modoConta(m){contaModo=m;const c=m==='criar';$('tabEntrar').setAttribute('aria-selected',!c);$('tabCriar').setAttribute('aria-selected',c);$('contaTit').textContent=c?'Criar conta':'Entrar';$('contaOk').textContent=c?'Criar conta':'Entrar';$('contaConfBox').hidden=!c;$('contaConfBox').style.display=c?'':'none';$('contaEmailBox').hidden=!c;$('contaEmailBox').style.display=c?'':'none';$('contaEsqueci').hidden=c;$('contaConf').required=c;$('contaSenha').autocomplete=c?'new-password':'current-password';$('contaErr').textContent=''}
 async function hashSenha(nome,senha,sal){const t=sal+'|'+nome.toLowerCase()+'|'+senha;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const ch of t)h=((h*33)^ch.charCodeAt(0))>>>0;return'f'+h.toString(16)}}
@@ -2202,7 +2204,7 @@ async function nvEnviar(){const E=nvEnv(),{f,c}=nvMeus();
    if(!r.ok)throw new Error('enviar');lote.forEach(([x,h])=>E[tipo][x.id]=h);nvSalva()}
   if(mortos.length){const r=await nvFetch(`/rest/v1/${tab}?id=in.(${mortos.map(id=>'"'+String(id).replace(/"/g,'')+'"').join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({apagada:true})});
    if(!r.ok)throw new Error('apagar');mortos.forEach(id=>delete E[tipo][id]);nvSalva()}}}
-async function nvCiclo(){if(!nvAtivo()){nvEstado=conta&&nv.nome?'':nvEstado;nvPinta();return}if(nvOcup)return;if(!navigator.onLine){nvEstado='offline';nvPinta();return}
+async function nvCiclo(){try{adotaOrfas()}catch(_){}if(!nvAtivo()){nvEstado=conta&&nv.nome?'':nvEstado;nvPinta();return}if(nvOcup)return;if(!navigator.onLine){nvEstado='offline';nvPinta();return}
  nvOcup=true;try{await nvPuxar();await nvEnviar();nvEstado='ok'}catch(e){nvEstado=navigator.onLine?(String(e&&e.message)==='sem_sessao'?'sessao':'erro'):'offline'}finally{nvOcup=false;nvPinta()}}
 function nvAgendar(){clearTimeout(nvTimer);nvTimer=setTimeout(nvCiclo,1500)}
 function nvPinta(){let el=document.getElementById('nvChip');if(!el){el=document.createElement('div');el.id='nvChip';el.setAttribute('role','status');document.body.appendChild(el)}
@@ -2211,9 +2213,20 @@ function nvPinta(){let el=document.getElementById('nvChip');if(!el){el=document.
 setInterval(nvCiclo,25000);addEventListener('online',nvCiclo);addEventListener('offline',()=>{nvEstado='offline';nvPinta()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nvCiclo()});
 setTimeout(nvCiclo,1200);
+/* ===== Várias abas/janelas do Crowllem abertas: todas usam a versão mais nova ===== */
+addEventListener('storage',e=>{try{
+ if(e.key===KEY&&e.newValue){const n=JSON.parse(e.newValue);if(n&&Array.isArray(n.fichas)){const at=db.atual;db=n;if(at&&db.fichas.some(f=>f.id===at))db.atual=at}}
+ else if(e.key===CK&&e.newValue){const n=JSON.parse(e.newValue);if(Array.isArray(n))camps=n}
+ else if(e.key===NVK&&e.newValue){const n=JSON.parse(e.newValue);if(n){n.env=n.env||{};n.puxou=n.puxou||{};nv=n}}
+ else return;
+ if(!$('vHome').hidden)drawHome();
+ else if(!$('vCamp').hidden&&typeof drawCamp==='function')drawCamp();
+ else if(!$('vFicha').hidden&&typeof all==='function'&&!document.querySelector('#vFicha :focus'))all();
+}catch(_){}});
+
 
 function codigo(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;do{c='FLR-'+Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('')}while(camps.some(x=>x.codigo===c||x.codigoCo===c));return c}
-const minhaFicha=f=>conta?f.dono===conta.nome||(!f.dono&&!camps.some(c=>c.membros.some(m=>m.fichaId===f.id)||(c.npcs||[]).includes(f.id))):!f.dono;
+const minhaFicha=f=>conta?String(f.dono||'').toLowerCase()===String(conta.nome).toLowerCase()||(!f.dono&&!camps.some(c=>c.membros.some(m=>m.fichaId===f.id)||(c.npcs||[]).includes(f.id))):!f.dono;
 const fichasDoMembro=m=>[...new Set([m&&m.fichaId,...((m&&m.fichas)||[])].filter(Boolean))];
 const campDaFicha=id=>camps.find(c=>c.membros.some(m=>fichasDoMembro(m).includes(id))||(c.npcs||[]).includes(id));
 const podeVer=f=>minhaFicha(f)||camps.some(c=>staff(c)&&(c.membros.some(m=>fichasDoMembro(m).includes(f.id))||(c.npcs||[]).includes(f.id)));
@@ -3926,7 +3939,7 @@ for(const id of['dq','df','db'])$(id).addEventListener('keydown',e=>{if(e.key===
 $('nova').addEventListener('click',()=>{const f=nova();if(conta)f.dono=conta.nome;db.fichas.push(f);db.atual=f.id;save();all();$('i_nome').focus()});
 $('apagar').addEventListener('click',()=>excluirFicha(db.atual,()=>irPara('home')));
 $('exportar').addEventListener('click',()=>dlg('Copiar ficha','Guarde este texto ou cole em outro aparelho com “Colar ficha”.',JSON.stringify(F()),true,'Copiar',()=>{navigator.clipboard?.writeText(JSON.stringify(F())).catch(()=>{})}));
-$('importar').addEventListener('click',()=>dlg('Colar ficha','Cole aqui o texto de uma ficha copiada.','',true,'Importar',x=>{try{const f=JSON.parse(x);if(!f.a)throw 0;f.id=Date.now().toString(36);f.log=f.log||[];f.cur=f.cur||{};f.p=f.p||{};f.pa=f.pa||{};f.hab=f.hab||[];db.fichas.push(f);db.atual=f.id;save();all()}catch(e){alertBox('Esse texto não parece uma ficha válida.')}}));
+$('importar').addEventListener('click',()=>dlg('Colar ficha','Cole aqui o texto de uma ficha copiada.','',true,'Importar',x=>{try{const f=JSON.parse(x);if(!f.a)throw 0;f.id=Date.now().toString(36);f.log=f.log||[];f.cur=f.cur||{};f.p=f.p||{};f.pa=f.pa||{};f.hab=f.hab||[];if(conta)f.dono=conta.nome;else delete f.dono;db.fichas.push(f);db.atual=f.id;save();all()}catch(e){alertBox('Esse texto não parece uma ficha válida.')}}));
 let ok=null;
 function dlg(t,p,x,area,btn,fn){$('dlgT').textContent=t;$('dlgP').textContent=p;$('dlgX').value=x;$('dlgX').style.display=area?'':'none';$('dlgOk').textContent=btn;ok=fn;$('dlg').showModal()}
 function alertBox(m){dlg('Atenção',m,'',false,'Ok',()=>{})}
