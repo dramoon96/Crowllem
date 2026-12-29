@@ -783,7 +783,7 @@ header .ghost{background:transparent;color:var(--cream);border-color:var(--sea)}
   <button class="opc teste" id="oNpc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/><path d="M17 3l1 2 2 .5-1.5 1.5.3 2L17 8l-1.8 1 .3-2L14 5.5l2-.5z"/></svg><h3>Fazer NPC teste</h3><span>Monte um NPC com ficha e OBS do NPC, fora de campanha.</span></button>
  </div>
  <button class="livroCard" id="oLivro"><span class="lcIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5C5 4 8.5 4 12 6c3.5-2 7-2 10-.5V20c-3-1.5-6.5-1.5-10 .5-3.5-2-7-2-10-.5z"/><path d="M12 6v14.5"/><path d="M5 9h4M5 12h4M15 9h4M15 12h4"/></svg></span><span class="lcTxt"><b>Ver livro do sistema</b><span>Regras, classes, raças, origens, habilidades, armas e a história das Terras Florentinas.</span></span><span class="lcSeta" aria-hidden="true">›</span></button>
- <p class="demo" id="demoAviso"><i class="crow c4"><svg viewBox="0 0 32 24" aria-hidden="true"><path fill="currentColor" d="M5 18.5c.4-4.6 4-8 9.2-8.4.8-3.3 3.3-5.6 6.6-5.6 2.1 0 3.6 1 4.3 2.4l4.4 1-3.9 1.2c-.1 2.7-1.6 5-3.8 6.5l3.6 5.6h-2.3l-3-4.6c-1.4.5-3 .8-4.7.8l.9 3.8h-1.5l-1.2-3.8c-1.7-.1-3.1.3-4.4 1.1L2 23.5l2.4-4.3z"/><circle cx="22.4" cy="7.2" r=".9" fill="var(--bg)"/></svg></i>Protótipo: contas (nome e senha) e campanhas ficam salvas neste aparelho. Na versão online, mestres e jogadores entram de qualquer lugar com o mesmo código.</p>
+ <p class="demo" id="demoAviso"><i class="crow c4"><svg viewBox="0 0 32 24" aria-hidden="true"><path fill="currentColor" d="M5 18.5c.4-4.6 4-8 9.2-8.4.8-3.3 3.3-5.6 6.6-5.6 2.1 0 3.6 1 4.3 2.4l4.4 1-3.9 1.2c-.1 2.7-1.6 5-3.8 6.5l3.6 5.6h-2.3l-3-4.6c-1.4.5-3 .8-4.7.8l.9 3.8h-1.5l-1.2-3.8c-1.7-.1-3.1.3-4.4 1.1L2 23.5l2.4-4.3z"/><circle cx="22.4" cy="7.2" r=".9" fill="var(--bg)"/></svg></i>Sua conta, suas fichas e suas campanhas ficam salvas na nuvem e neste aparelho: entre com o mesmo nome e senha no celular ou no computador. Sem internet, tudo continua funcionando e é enviado quando a conexão voltar.</p>
  <div class="minhas" id="minhasFichas"></div>
  <div class="minhas" id="minhas" style="margin-top:0"></div>
  <section class="contato" aria-label="Contato"><i class="corvinho" role="img" aria-label="Corvinho do Crowllem"></i><div class="ctCard"><p class="ctMsg">Caso necessário, entre em contato no Discord <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><circle cx="9" cy="12" r=".8" fill="currentColor"/><circle cx="12.5" cy="12" r=".8" fill="currentColor"/><circle cx="16" cy="12" r=".8" fill="currentColor"/></svg></p><p class="ctNick">Meu Discord: <b>dramoon</b><button type="button" class="ghost sm" data-copiar-nick="dramoon">Copiar nick</button></p></div></section>
@@ -1459,7 +1459,7 @@ const nova=()=>({id:Date.now().toString(36),sistema:(typeof sistemaSel==='functi
 let db={fichas:[],atual:null};
 try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
 const F=()=>db.fichas.find(f=>f.id===db.atual)||db.fichas[0];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){};if(typeof snap==='function')snap()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){};if(typeof snap==='function')snap();if(typeof nvAgendar==='function')nvAgendar()};
 const num=v=>Number(v)||0;
 const O=(f,k)=>f[k]||(f[k]={});
 const raceData=f=>f.raca?RACAS_DATA[f.raca]||null:null;
@@ -2147,7 +2147,7 @@ let camps=[],conta=null,ctx=null;
 try{camps=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}
 try{conta=JSON.parse(localStorage.getItem(AK))||null}catch(e){}
 try{ctx=JSON.parse(localStorage.getItem(VK))||null}catch(e){}
-const saveC=()=>{try{localStorage.setItem(CK,JSON.stringify(camps))}catch(e){}};
+const saveC=()=>{try{localStorage.setItem(CK,JSON.stringify(camps))}catch(e){};if(typeof nvAgendar==='function')nvAgendar()};
 const saveCtx=()=>{try{localStorage.setItem(VK,JSON.stringify(ctx))}catch(e){}};
 const campAtual=()=>ctx&&camps.find(c=>c.id===ctx.camp);
 function irPara(v,extra){ctx={...(ctx||{}),v,...(extra||{})};saveCtx();for(const k of['vHome','vCamp','vFicha','vLivro','vRoteiro','vMesa'])$(k).hidden=k!=='v'+v[0].toUpperCase()+v.slice(1);
@@ -2159,6 +2159,59 @@ function modoConta(m){contaModo=m;const c=m==='criar';$('tabEntrar').setAttribut
 async function hashSenha(nome,senha,sal){const t=sal+'|'+nome.toLowerCase()+'|'+senha;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const ch of t)h=((h*33)^ch.charCodeAt(0))>>>0;return'f'+h.toString(16)}}
 function pedirConta(next){if(conta){next();return}esconderSenhas($('dlgConta'));for(const k of['contaNome','contaSenha','contaConf','contaEmail'])$(k).value='';contaNext=next;modoConta(Object.keys(usuarios).length?'entrar':'criar');$('dlgConta').showModal();$('contaNome').focus()}
 let contaNext=null;
+/* ===== Crowllem online (Supabase): contas e fichas em qualquer aparelho ===== */
+const NV_URL='https://xnmgclbbbveysideznms.supabase.co',NV_KEY='sb_publishable_vS2_LG2K9w_EFag1iqV1JQ_Tr0KqsHz',NVK='crowllem-nuvem';
+let nv={};try{nv=JSON.parse(localStorage.getItem(NVK))||{}}catch(_){}
+nv.env=nv.env||{};nv.puxou=nv.puxou||{};
+const nvSalva=()=>{try{localStorage.setItem(NVK,JSON.stringify(nv))}catch(_){}};
+let nvEstado='',nvOcup=false,nvTimer=null;
+function nvEmail(n){return 'u'+[...new TextEncoder().encode(String(n).trim().toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('')+'@contas.crowllem.app'}
+function nvToken(j){nv.at=j.access_token;nv.rt=j.refresh_token;nv.exp=Date.now()+(j.expires_in||3600)*1000;if(j.user&&j.user.id)nv.uid=j.user.id;nvSalva()}
+async function nvPost(path,body,h){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);try{return await fetch(NV_URL+path,{method:'POST',headers:{apikey:NV_KEY,'Content-Type':'application/json',...(h||{})},body:JSON.stringify(body),signal:ctl.signal})}finally{clearTimeout(t)}}
+async function nvRenovar(){if(!nv.rt)return false;const r=await nvPost('/auth/v1/token?grant_type=refresh_token',{refresh_token:nv.rt});if(r.ok){nvToken(await r.json());return true}if(r.status>=400&&r.status<500){nv.at=null;nv.rt=null;nvSalva()}return false}
+async function nvFetch(path,opt){opt=opt||{};if(nv.exp&&Date.now()>nv.exp-60000)await nvRenovar();if(!nv.at)throw new Error('sem_sessao');const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+ try{let r=await fetch(NV_URL+path,{...opt,headers:{apikey:NV_KEY,Authorization:'Bearer '+nv.at,'Content-Type':'application/json',...(opt.headers||{})},signal:ctl.signal});
+  if(r.status===401&&await nvRenovar())r=await fetch(NV_URL+path,{...opt,headers:{apikey:NV_KEY,Authorization:'Bearer '+nv.at,'Content-Type':'application/json',...(opt.headers||{})}});return r}finally{clearTimeout(t)}}
+async function nvTentar(fn){if(!navigator.onLine)return 'offline';try{return await fn()}catch(_){return 'offline'}}
+async function nvLogin(nome,senha){const r=await nvPost('/auth/v1/token?grant_type=password',{email:nvEmail(nome),password:senha});if(r.ok){nvToken(await r.json());nv.nome=String(nome).trim();nvSalva();return 'ok'}return (r.status===400||r.status===401)?'invalido':'erro'}
+async function nvCadastrar(nome,senha,email){const r=await nvPost('/rest/v1/rpc/crowllem_cadastrar',{p_nome:nome,p_senha:senha,p_email:email||null});if(r.ok)return 'ok';const t=await r.text();return t.includes('nome_em_uso')?'em_uso':'erro'}
+function nvSair(){nv.at=null;nv.rt=null;nv.exp=0;nv.uid=null;nv.nome=null;nvSalva();nvEstado='';nvPinta()}
+const nvAtivo=()=>!!(conta&&nv.at&&nv.uid&&nv.nome&&nv.nome.toLowerCase()===String(conta.nome).toLowerCase());
+const nvHash=o=>{const s=JSON.stringify(o)||'';let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
+const nvEnv=()=>{const u=nv.uid;nv.env[u]=nv.env[u]||{f:{},c:{}};return nv.env[u]};
+const nvMeus=()=>{const k=String(conta.nome).toLowerCase();return{f:db.fichas.filter(f=>String(f.dono||'').toLowerCase()===k),c:camps.filter(c=>String(c.mestre||'').toLowerCase()===k)}};
+async function nvPuxar(){const u=nv.uid,E=nvEnv();nv.puxou[u]=nv.puxou[u]||{};let mudou=false,fichaAberta=false;
+ for(const [tab,campo,lista,tipo] of [['fichas','dono_id',db.fichas,'f'],['campanhas','mestre_id',camps,'c']]){
+  const desde=nv.puxou[u][tipo]||'1970-01-01T00:00:00Z';
+  const r=await nvFetch(`/rest/v1/${tab}?select=id,dados,apagada,atualizada&${campo}=eq.${u}&atualizada=gt.${encodeURIComponent(desde)}&order=atualizada.asc&limit=500`);
+  if(!r.ok)throw new Error('puxar');const rows=await r.json();
+  for(const row of rows){const i=lista.findIndex(x=>x.id===row.id),loc=i>=0?lista[i]:null,sujo=loc&&E[tipo][row.id]!==nvHash(loc);
+   if(row.apagada){if(loc&&!sujo){lista.splice(i,1);mudou=true}delete E[tipo][row.id]}
+   else if(!loc){const d=row.dados;if(tipo==='f')d.dono=conta.nome;lista.push(d);E[tipo][row.id]=nvHash(d);mudou=true}
+   else if(!sujo&&nvHash(row.dados)!==nvHash(loc)){const d=row.dados;if(tipo==='f')d.dono=loc.dono;lista[i]=d;E[tipo][row.id]=nvHash(d);mudou=true;if(tipo==='f'&&row.id===db.atual)fichaAberta=true}
+   nv.puxou[u][tipo]=row.atualizada}}
+ nvSalva();
+ if(mudou){save();saveC();try{if(!$('vHome').hidden)drawHome();else if(!$('vCamp').hidden&&typeof drawCamp==='function')drawCamp();else if(fichaAberta&&!$('vFicha').hidden&&typeof all==='function'&&!document.querySelector('#vFicha :focus'))all()}catch(_){}}}
+async function nvEnviar(){const E=nvEnv(),{f,c}=nvMeus();
+ for(const [tab,lista,tipo,linha] of [['fichas',f,'f',x=>({id:x.id,dono_id:nv.uid,dados:x,apagada:false})],['campanhas',c,'c',x=>({id:x.id,mestre_id:nv.uid,codigo:x.codigo||null,codigo_co:x.codigoCo||null,dados:x,apagada:false})]]){
+  const up=lista.map(x=>[x,nvHash(x)]).filter(([x,h])=>x.id&&E[tipo][x.id]!==h);
+  const vivos=new Set((tipo==='f'?db.fichas:camps).map(x=>x.id)),mortos=Object.keys(E[tipo]).filter(id=>!vivos.has(id));
+  if(up.length||mortos.length){nvEstado='enviando';nvPinta()}
+  for(let i=0;i<up.length;i+=20){const lote=up.slice(i,i+20);
+   const r=await nvFetch(`/rest/v1/${tab}?on_conflict=id`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(lote.map(([x])=>linha(x)))});
+   if(!r.ok)throw new Error('enviar');lote.forEach(([x,h])=>E[tipo][x.id]=h);nvSalva()}
+  if(mortos.length){const r=await nvFetch(`/rest/v1/${tab}?id=in.(${mortos.map(id=>'"'+String(id).replace(/"/g,'')+'"').join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({apagada:true})});
+   if(!r.ok)throw new Error('apagar');mortos.forEach(id=>delete E[tipo][id]);nvSalva()}}}
+async function nvCiclo(){if(!nvAtivo()){nvEstado=conta&&nv.nome?'':nvEstado;nvPinta();return}if(nvOcup)return;if(!navigator.onLine){nvEstado='offline';nvPinta();return}
+ nvOcup=true;try{await nvPuxar();await nvEnviar();nvEstado='ok'}catch(e){nvEstado=navigator.onLine?(String(e&&e.message)==='sem_sessao'?'sessao':'erro'):'offline'}finally{nvOcup=false;nvPinta()}}
+function nvAgendar(){clearTimeout(nvTimer);nvTimer=setTimeout(nvCiclo,1500)}
+function nvPinta(){let el=document.getElementById('nvChip');if(!el){el=document.createElement('div');el.id='nvChip';el.setAttribute('role','status');document.body.appendChild(el)}
+ const T={ok:'☁️ Salvo na nuvem',enviando:'⏳ Enviando…',offline:'📴 Sem internet: salvo no aparelho',erro:'⚠️ Não deu para salvar online agora',sessao:'🔑 Entre de novo para salvar online'};
+ el.hidden=!(conta&&T[nvEstado]);el.textContent=T[nvEstado]||'';el.dataset.st=nvEstado}
+setInterval(nvCiclo,25000);addEventListener('online',nvCiclo);addEventListener('offline',()=>{nvEstado='offline';nvPinta()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)nvCiclo()});
+setTimeout(nvCiclo,1200);
+
 function codigo(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;do{c='FLR-'+Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('')}while(camps.some(x=>x.codigo===c||x.codigoCo===c));return c}
 const minhaFicha=f=>conta?f.dono===conta.nome||(!f.dono&&!camps.some(c=>c.membros.some(m=>m.fichaId===f.id)||(c.npcs||[]).includes(f.id))):!f.dono;
 const fichasDoMembro=m=>[...new Set([m&&m.fichaId,...((m&&m.fichas)||[])].filter(Boolean))];
@@ -3678,9 +3731,17 @@ $('fRec').addEventListener('submit',async e=>{e.preventDefault();const err=t=>$(
  conta={nome:u.nome};try{localStorage.setItem(AK,JSON.stringify(conta))}catch(_){}$('dlgRec').close();drawHome()});
 $('tabCriar').addEventListener('click',()=>modoConta('criar'));
 $('fConta').addEventListener('submit',async e=>{e.preventDefault();const n=$('contaNome').value.trim(),pw=$('contaSenha').value,k=n.toLowerCase(),err=t=>$('contaErr').textContent=t;if(!n||!pw)return;
- if(contaModo==='criar'){if(usuarios[k])return err('Esse nome já está em uso. Escolha outro ou entre na conta.');if(pw.length<4)return err('A senha precisa ter pelo menos 4 caracteres.');if(pw!==$('contaConf').value)return err('As senhas não são iguais.');const sal=Math.random().toString(36).slice(2,10);const em=$('contaEmail').value.trim().toLowerCase();if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return err('Esse e-mail não parece válido.');if(em&&Object.values(usuarios).some(u=>u.email===em))return err('Esse e-mail já está vinculado a outra conta.');usuarios[k]={nome:n,sal,hash:await hashSenha(n,pw,sal),email:em,criada:Date.now()};try{localStorage.setItem(UK,JSON.stringify(usuarios))}catch(_){}}
- else{const u=usuarios[k];if(!u)return err('Não existe conta com esse nome neste link/aparelho. As contas do protótipo ficam salvas só no navegador e no link onde foram criadas.');if(u.hash!==await hashSenha(u.nome,pw,u.sal))return err('Senha incorreta.');}
- conta={nome:(usuarios[k]||{}).nome||n};try{localStorage.setItem(AK,JSON.stringify(conta))}catch(_){}$('dlgConta').close();drawHome();const nx=contaNext;contaNext=null;nx&&nx()});
+ const okB=$('contaOk');okB.disabled=true;err('Conectando…');
+ try{
+ if(contaModo==='criar'){if(usuarios[k])return err('Esse nome já está em uso neste aparelho. Escolha outro ou entre na conta.');if(pw.length<4)return err('A senha precisa ter pelo menos 4 caracteres.');if(pw!==$('contaConf').value)return err('As senhas não são iguais.');const em=$('contaEmail').value.trim().toLowerCase();if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return err('Esse e-mail não parece válido.');if(em&&Object.values(usuarios).some(u=>u.email===em))return err('Esse e-mail já está vinculado a outra conta.');
+  const r=await nvTentar(()=>nvCadastrar(n,pw,em));if(r==='em_uso')return err('Esse nome já está em uso no Crowllem. Escolha outro ou entre na conta.');if(r==='ok')await nvTentar(()=>nvLogin(n,pw));
+  const sal=Math.random().toString(36).slice(2,10);usuarios[k]={nome:n,sal,hash:await hashSenha(n,pw,sal),email:em,criada:Date.now()};salvaUsuarios()}
+ else{let r=await nvTentar(()=>nvLogin(n,pw));const u=usuarios[k];const localOk=!!u&&u.hash===await hashSenha(u.nome,pw,u.sal);
+  if(r==='invalido'){if(localOk){const c=await nvTentar(()=>nvCadastrar(u.nome,pw,u.email));if(c==='ok')r=await nvTentar(()=>nvLogin(u.nome,pw));else if(c==='em_uso')return err('Senha incorreta.')}else return err(u?'Senha incorreta.':'Nome ou senha incorretos.')}
+  else if(r!=='ok'){if(!u)return err(r==='offline'?'Sem internet, e essa conta ainda não está salva neste aparelho. Conecte-se para entrar.':'Não foi possível conectar agora. Tente de novo em instantes.');if(!localOk)return err('Senha incorreta.')}
+  if(r==='ok'&&!localOk){const nm=(u&&u.nome)||n,sal=Math.random().toString(36).slice(2,10);usuarios[k]={...(u||{}),nome:nm,sal,hash:await hashSenha(nm,pw,sal),criada:(u&&u.criada)||Date.now()};salvaUsuarios()}}
+ conta={nome:(usuarios[k]||{}).nome||n};try{localStorage.setItem(AK,JSON.stringify(conta))}catch(_){}err('');$('dlgConta').close();drawHome();nvCiclo();const nx=contaNext;contaNext=null;nx&&nx()
+ }finally{okB.disabled=false}});
 $('capaPick').addEventListener('click',()=>$('capaIn').click());$('capaIn').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(fl)cortaQuadrado(fl,400,u=>{capaTmp=u;pintaCapa()})});
 $('fCamp').addEventListener('submit',e=>{e.preventDefault();const n=$('campNome').value.trim();if(!n)return;const ed=$('fCamp').dataset.edit;if(ed){const c=camps.find(x=>x.id===ed);if(c){c.nome=n;c.desc=$('campDesc').value.trim();c.sistema=$('campSis').value;c.capa=capaTmp;saveC()}$('dlgCamp').close();drawCamp();return}const c=migra({id:Date.now().toString(36),codigo:codigo(),nome:n,desc:$('campDesc').value.trim(),sistema:$('campSis').value,capa:capaTmp,mestre:conta.nome,membros:[],npcs:[],log:[],notas:'',criada:Date.now()});camps.push(c);saveC();$('dlgCamp').close();ctx={...(ctx||{}),camp:c.id,teste:false};irPara('camp')});
 $('fJoin').addEventListener('submit',e=>{e.preventDefault();const cod=$('joinCod').value.trim().replace(/^.*#convite=/i,'').toUpperCase().replace(/^([A-Z0-9]{3})([A-Z0-9]{4})$/,'$1-$2');const c=camps.find(x=>x.codigo===cod||x.codigoCo===cod);const comoCo=c&&c.codigoCo===cod;
@@ -3714,7 +3775,7 @@ $('secObs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  if(b.dataset.otdel){const i=+b.dataset.otdel,t=o.topicos[i];const go=()=>{o.topicos.splice(i,1);save();drawObs()};if(t.t||t.x)dlg('Remover tópico',`Remover o tópico “${t.t||'Sem título'}”?`,'',false,'Remover',go);else go()}});
 $('ctxVoltar').addEventListener('click',()=>irPara(campAtual()?'camp':'home'));
 $('notas').addEventListener('input',e=>{const c=campAtual();if(c){c.notas=e.target.value;saveC()}});
-$('vHome').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.copiarNick){copiar(b.dataset.copiarNick,b);return}if(b.id==='contaTrocar'){conta=null;try{localStorage.removeItem(AK)}catch(_){}drawHome();return}if(b.id==='contaEntrar'){pedirConta(()=>{});return}if(b.id==='fNova'){novaTeste(false);return}if(b.id==='fNovoNpc'){novaTeste(true);return}if(b.dataset.fed){const c=campDaFicha(b.dataset.fed);db.atual=b.dataset.fed;save();ctx={...(ctx||{}),camp:c?c.id:null,teste:!c};irPara('ficha');return}if(b.dataset.fdel){excluirFicha(b.dataset.fdel,drawHome);return}if(b.dataset.abrirc){ctx={...(ctx||{}),camp:b.dataset.abrirc,teste:false};irPara('camp')}});
+$('vHome').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.copiarNick){copiar(b.dataset.copiarNick,b);return}if(b.id==='contaTrocar'){conta=null;try{localStorage.removeItem(AK)}catch(_){}nvSair();drawHome();return}if(b.id==='contaEntrar'){pedirConta(()=>{});return}if(b.id==='fNova'){novaTeste(false);return}if(b.id==='fNovoNpc'){novaTeste(true);return}if(b.dataset.fed){const c=campDaFicha(b.dataset.fed);db.atual=b.dataset.fed;save();ctx={...(ctx||{}),camp:c?c.id:null,teste:!c};irPara('ficha');return}if(b.dataset.fdel){excluirFicha(b.dataset.fdel,drawHome);return}if(b.dataset.abrirc){ctx={...(ctx||{}),camp:b.dataset.abrirc,teste:false};irPara('camp')}});
 $('vCamp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=campAtual();if(b.dataset.copiar){copiar(b.dataset.copiar,b);return}if(b.dataset.novocod&&c){dlg('Gerar novo link',`O link e o código atuais de ${b.dataset.novocod==='co'?'co-mestre':'jogador'} vão parar de funcionar. Continuar?`,'',false,'Gerar novo',()=>{if(b.dataset.novocod==='co')c.codigoCo=codigo();else c.codigo=codigo();saveC();drawCamp()});return}if(b.dataset.fdel){excluirFicha(b.dataset.fdel,drawCamp);return}
 if(b.dataset.cnova!==undefined&&c){const eu=c.membros.find(m=>conta&&m.nome===conta.nome);if(!eu)return;const f=nova();f.dono=conta.nome;db.fichas.push(f);save();eu.fichas=[...new Set([...(eu.fichas||[]),f.id])];if(!eu.fichaId)eu.fichaId=f.id;saveC();db.atual=f.id;save();irPara('ficha');return}
 if(b.dataset.cprin&&c){const eu=c.membros.find(m=>conta&&m.nome===conta.nome);if(!eu)return;eu.fichas=fichasDoMembro(eu);eu.fichaId=b.dataset.cprin;saveC();drawCamp();aviso3('Ficha principal trocada','Agora é ela que aparece na mesa e para o mestre.',true);return}if(b.dataset.fic){db.atual=b.dataset.fic;save();irPara('ficha');return}if(b.dataset.tirar&&c){dlg('Remover jogador',`Tirar ${b.dataset.tirar} da campanha? A ficha dele continua salva.`,'',false,'Remover',()=>{c.membros=c.membros.filter(m=>m.nome!==b.dataset.tirar);saveC();drawCamp()})}});
@@ -3879,6 +3940,7 @@ h?.ready?h.ready(start):start(null);
 </script>
 <style>#secHab>.ch h2>*,#secInv>.ch h2>*{flex:none;white-space:nowrap}#secHab>.ch .minb,#secInv>.ch .minb{min-width:30px;min-height:30px}#secHab>.ch h2::after,#secInv>.ch h2::after{flex:0 1 150px;min-width:0}#secHab.min>:not(.ch),#secInv.min>:not(.ch){display:none!important}#secHab.min>.ch,#secInv.min>.ch{margin-bottom:0}#secHab.min>.ch .cbt,#secInv.min>.ch .cbt{display:none}.wApNome{display:block;font-size:12px;font-weight:400;opacity:.7;font-family:inherit}</style>
 <style id="semNetCss">#semNet{position:fixed;inset:0;z-index:3000;background:rgba(10,6,14,.78);display:grid;place-items:center;padding:20px}#semNet[hidden]{display:none}#semNet .snBox{background:var(--card,#211726);border:1px solid var(--line,#4a3a52);border-radius:16px;max-width:380px;width:100%;padding:22px 22px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}#semNet img{width:190px;height:auto;display:block;margin:0 auto 8px;padding:14px;border-radius:50%;background:radial-gradient(circle,#f3e6d0 0 58%,rgba(243,230,208,.35) 68%,transparent 72%)}#semNet h2{margin:4px 0 6px;font-size:26px;color:var(--cream,#f3e6d0)}#semNet p{margin:0 0 14px;line-height:1.45}#semNet .snBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#semNet .snDica{margin:12px 0 0;font-size:14px;color:var(--gold,#e2b65a)}.snTreme{animation:snTr .35s}@keyframes snTr{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}@media (prefers-reduced-motion:reduce){.snTreme{animation:none}}</style>
+<style id="nvCss">#nvChip{position:fixed;left:12px;bottom:12px;z-index:1400;font-size:12.5px;padding:5px 10px;border-radius:999px;background:var(--card,#2a1720);color:var(--cream,#F5ECD1);border:1px solid var(--line,#5a3a48);opacity:.92;pointer-events:none;max-width:calc(100vw - 24px)}#nvChip[hidden]{display:none}#nvChip[data-st=erro],#nvChip[data-st=sessao]{border-color:#c9843a}</style>
 <style id="pwaCss">#pwaBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2500;background:var(--card,#2a1720);color:var(--cream,#F5ECD1);border:1px solid var(--line,#5a3a48);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45);width:min(440px,calc(100vw - 24px));font-size:15px}#pwaBar span{flex:1}#pwaBar button{flex:none;white-space:nowrap}#pwaBar[hidden]{display:none}#pwaInst[hidden]{display:none!important}</style>
 <div id="pwaBar" role="status" hidden><span>✨ Nova versão do Crowllem disponível</span><button type="button" class="die sm" id="pwaAtt">Atualizar</button><button type="button" class="ghost sm" id="pwaDepois" aria-label="Depois">✕</button></div>
 <script>
