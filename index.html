@@ -3990,8 +3990,19 @@ h?.ready?h.ready(start):start(null);
  function cartao(){if(ehApp||document.getElementById('pwaCard'))return;const ref=document.getElementById('oLivro');if(!ref)return;
   const c=document.createElement('button');c.type='button';c.className='livroCard';c.id='pwaCard';
   c.innerHTML='<span class="lcIco" style="padding:0;flex:none;width:52px;height:52px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px;display:block"></span><span class="lcTxt"><b>📲 Baixar o Crowllem</b><span>Instale como aplicativo no computador ou no celular, com o ícone do corvo. Funciona sem internet e atualiza sozinho.</span></span><span class="lcSeta" aria-hidden="true">›</span>';
-  c.addEventListener('click',()=>{if(inst){inst.prompt();inst.userChoice.finally(()=>{inst=null})}else{const [t,m]=instrucoes();try{aviso3(t,m)}catch(_){alert(t+'\n\n'+m)}}});
-  ref.after(c)}
+  c.addEventListener('click',()=>{if(inst){inst.prompt();inst.userChoice.finally(()=>{inst=null})}else if(semInstalar()&&/Windows/i.test(navigator.userAgent)){dlgEdge()}else{const [t,m]=instrucoes();try{aviso3(t,m)}catch(_){alert(t+'\n\n'+m)}}});
+  ref.after(c);
+  if(location.hash==='#instalar'){setTimeout(()=>{c.scrollIntoView({behavior:'smooth',block:'center'});c.animate([{boxShadow:'0 0 0 0 rgba(245,236,209,.0)'},{boxShadow:'0 0 0 6px rgba(245,236,209,.55)'},{boxShadow:'0 0 0 0 rgba(245,236,209,.0)'}],{duration:1400,iterations:3})},700)}}
+ function semInstalar(){const ua=navigator.userAgent;return /OPR\/|Opera|Firefox/i.test(ua)&&!/Android/i.test(ua)}
+ function dlgEdge(){let d=document.getElementById('dlgEdge');
+  if(!d){d=document.createElement('dialog');d.id='dlgEdge';d.className='dlg';d.style.cssText='max-width:440px';
+   const url=location.origin+location.pathname+'#instalar';
+   d.innerHTML='<h2 style="margin-top:0">📲 Baixar o Crowllem</h2><p>O Opera GX não instala sites como aplicativo. Mas dá para instalar pelo <b>Microsoft Edge</b>, que já vem no Windows. Depois de instalado, o Crowllem abre sozinho com o ícone do corvo, sem precisar do Edge aberto.</p><ol style="padding-left:20px;line-height:1.5"><li>Clique em <b>Abrir no Edge</b> (se o Opera perguntar, permita abrir).</li><li>No Edge, clique em <b>Baixar o Crowllem</b> e depois em <b>Instalar</b>.</li></ol><div style="display:flex;gap:8px;justify-content:end;flex-wrap:wrap;margin-top:14px"><button type="button" class="ghost" data-edgefecha>Fechar</button><button type="button" class="ghost" data-edgecopia>Copiar link</button><a class="die" style="text-decoration:none;display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px" href="microsoft-edge:'+url+'" data-edgeabre>Abrir no Edge</a></div>';
+   document.body.appendChild(d);
+   d.querySelector('[data-edgefecha]').onclick=()=>d.close();
+   d.querySelector('[data-edgecopia]').onclick=e=>{navigator.clipboard?.writeText(location.origin+location.pathname).then(()=>{e.target.textContent='Link copiado ✓'}).catch(()=>{})};
+   d.querySelector('[data-edgeabre]').addEventListener('click',()=>setTimeout(()=>d.close(),800));}
+  d.showModal()}
  document.addEventListener('DOMContentLoaded',cartao);cartao();
  window.addEventListener('appinstalled',()=>{const c=document.getElementById('pwaCard');if(c)c.remove()});
 
