@@ -1,5 +1,5 @@
 /* Crowllem: funciona offline e se atualiza sozinho */
-const VERSAO='20261229-184121';
+const VERSAO='20261229-185408';
 const CACHE='crowllem-'+VERSAO;
 const ARQ=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARQ)))});
