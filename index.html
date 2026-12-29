@@ -2164,7 +2164,11 @@ let contaNext=null;
 /* ===== Crowllem online (Supabase): contas e fichas em qualquer aparelho ===== */
 const NV_URL='https://xnmgclbbbveysideznms.supabase.co',NV_KEY='sb_publishable_vS2_LG2K9w_EFag1iqV1JQ_Tr0KqsHz',NVK='crowllem-nuvem';
 let nv={};try{nv=JSON.parse(localStorage.getItem(NVK))||{}}catch(_){}
-nv.env=nv.env||{};nv.puxou=nv.puxou||{};
+nv.env=nv.env||{};nv.puxou={};nv.del=nv.del||{};nv.mortas=nv.mortas||{};
+const nvMortas=()=>{const u=nv.uid;nv.mortas[u]=nv.mortas[u]||{f:[],c:[]};return nv.mortas[u]};
+function nvEnterra(tipo,ids){const M=nvMortas();for(const id of ids)if(id&&!M[tipo].includes(id))M[tipo].push(id);if(M[tipo].length>800)M[tipo]=M[tipo].slice(-800)}
+function nvLimpaMortas(){const M=nvMortas();let n=0;const fi=db.fichas.length,ci=camps.length;db.fichas=db.fichas.filter(f=>!M.f.includes(f.id));camps=camps.filter(c=>!M.c.includes(c.id));n=fi-db.fichas.length+ci-camps.length;if(n){if(!db.fichas.some(f=>f.id===db.atual))db.atual=db.fichas[0]?db.fichas[0].id:null;save();saveC();try{if(!$('vHome').hidden)drawHome()}catch(_){}}}
+function nvApagar(tipo,ids){try{if(!nv.uid||!ids.length)return;const D=nv.del[nv.uid]=nv.del[nv.uid]||{f:[],c:[]};for(const id of ids)if(id&&!D[tipo].includes(id))D[tipo].push(id);nvSalva()}catch(_){}}
 const nvSalva=()=>{try{localStorage.setItem(NVK,JSON.stringify(nv))}catch(_){}};
 let nvEstado='',nvOcup=false,nvTimer=null;
 function nvEmail(n){return 'u'+[...new TextEncoder().encode(String(n).trim().toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('')+'@contas.crowllem.app'}
@@ -2187,8 +2191,8 @@ async function nvPuxar(){const u=nv.uid,E=nvEnv();nv.puxou[u]=nv.puxou[u]||{};le
   const desde=nv.puxou[u][tipo]||'1970-01-01T00:00:00Z';
   const r=await nvFetch(`/rest/v1/${tab}?select=id,dados,apagada,atualizada&${campo}=eq.${u}&atualizada=gt.${encodeURIComponent(desde)}&order=atualizada.asc&limit=500`);
   if(!r.ok)throw new Error('puxar');const rows=await r.json();
-  for(const row of rows){const i=lista.findIndex(x=>x.id===row.id),loc=i>=0?lista[i]:null,sujo=loc&&E[tipo][row.id]!==nvHash(loc);
-   if(row.apagada){if(loc&&!sujo){lista.splice(i,1);mudou=true}delete E[tipo][row.id]}
+  const pend=((nv.del[u]||{})[tipo])||[];for(const row of rows){if(pend.includes(row.id)&&!row.apagada){nv.puxou[u][tipo]=row.atualizada;continue}const i=lista.findIndex(x=>x.id===row.id),loc=i>=0?lista[i]:null,sujo=loc&&E[tipo][row.id]!==nvHash(loc);
+   if(row.apagada){if(loc){lista.splice(i,1);mudou=true}delete E[tipo][row.id];nvEnterra(tipo,[row.id])}
    else if(!loc){const d=row.dados;if(tipo==='f')d.dono=conta.nome;lista.push(d);E[tipo][row.id]=nvHash(d);mudou=true}
    else if(!sujo&&nvHash(row.dados)!==nvHash(loc)){const d=row.dados;if(tipo==='f')d.dono=loc.dono;lista[i]=d;E[tipo][row.id]=nvHash(d);mudou=true;if(tipo==='f'&&row.id===db.atual)fichaAberta=true}
    nv.puxou[u][tipo]=row.atualizada}}
@@ -2196,16 +2200,16 @@ async function nvPuxar(){const u=nv.uid,E=nvEnv();nv.puxou[u]=nv.puxou[u]||{};le
  if(mudou){save();saveC();try{if(!$('vHome').hidden)drawHome();else if(!$('vCamp').hidden&&typeof drawCamp==='function')drawCamp();else if(fichaAberta&&!$('vFicha').hidden&&typeof all==='function'&&!document.querySelector('#vFicha :focus'))all()}catch(_){}}}
 async function nvEnviar(){const E=nvEnv(),{f,c}=nvMeus();
  for(const [tab,lista,tipo,linha] of [['fichas',f,'f',x=>({id:x.id,dono_id:nv.uid,dados:x,apagada:false})],['campanhas',c,'c',x=>({id:x.id,mestre_id:nv.uid,codigo:x.codigo||null,codigo_co:x.codigoCo||null,dados:x,apagada:false})]]){
-  const up=lista.map(x=>[x,nvHash(x)]).filter(([x,h])=>x.id&&E[tipo][x.id]!==h);
-  const vivos=new Set((tipo==='f'?db.fichas:camps).map(x=>x.id)),mortos=Object.keys(E[tipo]).filter(id=>!vivos.has(id));
+  const MT=nvMortas()[tipo],PD=((nv.del[nv.uid]||{})[tipo])||[];const up=lista.map(x=>[x,nvHash(x)]).filter(([x,h])=>x.id&&!MT.includes(x.id)&&!PD.includes(x.id)&&E[tipo][x.id]!==h);
+  const vivos=new Set((tipo==='f'?db.fichas:camps).map(x=>x.id)),D=nv.del[nv.uid]=nv.del[nv.uid]||{f:[],c:[]},mortos=(D[tipo]||[]).filter(id=>!vivos.has(id));
   if(up.length||mortos.length){nvEstado='enviando';nvPinta()}
   for(let i=0;i<up.length;i+=20){const lote=up.slice(i,i+20);
    const r=await nvFetch(`/rest/v1/${tab}?on_conflict=id`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(lote.map(([x])=>linha(x)))});
    if(!r.ok)throw new Error('enviar');lote.forEach(([x,h])=>E[tipo][x.id]=h);nvSalva()}
   if(mortos.length){const r=await nvFetch(`/rest/v1/${tab}?id=in.(${mortos.map(id=>'"'+String(id).replace(/"/g,'')+'"').join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({apagada:true})});
-   if(!r.ok)throw new Error('apagar');mortos.forEach(id=>delete E[tipo][id]);nvSalva()}}}
+   if(!r.ok)throw new Error('apagar');mortos.forEach(id=>delete E[tipo][id]);nvEnterra(tipo,mortos);D[tipo]=D[tipo].filter(id=>!mortos.includes(id));nvSalva()}}}
 async function nvCiclo(){try{adotaOrfas()}catch(_){}if(!nvAtivo()){nvEstado=conta&&nv.nome?'':nvEstado;nvPinta();return}if(nvOcup)return;if(!navigator.onLine){nvEstado='offline';nvPinta();return}
- nvOcup=true;try{await nvPuxar();await nvEnviar();nvEstado='ok'}catch(e){nvEstado=navigator.onLine?(String(e&&e.message)==='sem_sessao'?'sessao':'erro'):'offline'}finally{nvOcup=false;nvPinta()}}
+ nvOcup=true;try{nvLimpaMortas();await nvPuxar();await nvEnviar();nvEstado='ok'}catch(e){nvEstado=navigator.onLine?(String(e&&e.message)==='sem_sessao'?'sessao':'erro'):'offline'}finally{nvOcup=false;nvPinta()}}
 function nvAgendar(){clearTimeout(nvTimer);nvTimer=setTimeout(nvCiclo,1500)}
 function nvPinta(){let el=document.getElementById('nvChip');if(!el){el=document.createElement('div');el.id='nvChip';el.setAttribute('role','status');document.body.appendChild(el)}
  const T={ok:'☁️ Salvo na nuvem',enviando:'⏳ Enviando…',offline:'📴 Sem internet: salvo no aparelho',erro:'⚠️ Não deu para salvar online agora',sessao:'🔑 Entre de novo para salvar online'};
@@ -2233,7 +2237,7 @@ const podeVer=f=>minhaFicha(f)||camps.some(c=>staff(c)&&(c.membros.some(m=>ficha
 function drawFichas(){const fs=db.fichas.filter(minhaFicha);
  $('minhasFichas').innerHTML=`<div class="mh"><h2>Minhas fichas</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost sm" id="fNova">+ Nova ficha teste</button><button class="ghost sm" id="fNovoNpc">+ Novo NPC teste</button><button class="die sm" type="button" data-besabrir>👹 Inimigos</button></span></div>`+(fs.length?`<div class="fl">${fs.map(f=>{const c=campDaFicha(f.id);return`<div class="fi">${f.img?`<img src="${f.img}" alt="">`:`<span class="ph">${esc((f.nome||'?')[0].toUpperCase())}</span>`}<div><b>${esc(f.nome||(f.tipo==='npc'?'NPC sem nome':'Personagem sem nome'))}${f.tipo==='npc'?'<span class="tipoNpc">NPC</span>':''}</b><small>${[f.classe,f.raca,'nível '+num(f.nivel)].filter(Boolean).map(esc).join(' · ')}</small><small>${c?'Campanha: '+esc(c.nome):f.tipo==='npc'?'NPC teste':'Ficha teste'}</small><small class="fiMini">${fMini(f)}</small></div><div class="acts"><button class="die" data-fed="${esc(f.id)}">Editar</button><button class="ghost danger" data-fdel="${esc(f.id)}">Excluir</button></div></div>`}).join('')}</div>`:'<p class="vazio">Você ainda não tem fichas.</p>');}
 function excluirFicha(id,depois){const f=db.fichas.find(x=>x.id===id);if(!f)return;const c=campDaFicha(id);
- dlg(f.tipo==='npc'?'Excluir NPC':'Excluir ficha',`Tem certeza que quer excluir ${f.tipo==='npc'?'o NPC':'a ficha'} “${f.nome||(f.tipo==='npc'?'NPC sem nome':'Personagem sem nome')}”?${c?` Ela também sai da campanha “${c.nome}”.`:''} Isso não pode ser desfeito.`,'',false,'Sim, excluir',()=>{db.fichas=db.fichas.filter(x=>x.id!==id);for(const k of camps){k.membros.forEach(m=>{m.fichas=(m.fichas||[]).filter(x=>x!==id);if(m.fichaId===id){delete m.fichaId;const o=fichasDoMembro(m)[0];if(o)m.fichaId=o}});k.npcs=(k.npcs||[]).filter(x=>x!==id)}saveC();if(db.atual===id)db.atual=db.fichas[0]?db.fichas[0].id:null;save();depois&&depois()})}
+ dlg(f.tipo==='npc'?'Excluir NPC':'Excluir ficha',`Tem certeza que quer excluir ${f.tipo==='npc'?'o NPC':'a ficha'} “${f.nome||(f.tipo==='npc'?'NPC sem nome':'Personagem sem nome')}”?${c?` Ela também sai da campanha “${c.nome}”.`:''} Isso não pode ser desfeito.`,'',false,'Sim, excluir',()=>{db.fichas=db.fichas.filter(x=>x.id!==id);nvApagar('f',[id]);for(const k of camps){k.membros.forEach(m=>{m.fichas=(m.fichas||[]).filter(x=>x!==id);if(m.fichaId===id){delete m.fichaId;const o=fichasDoMembro(m)[0];if(o)m.fichaId=o}});k.npcs=(k.npcs||[]).filter(x=>x!==id)}saveC();if(db.atual===id)db.atual=db.fichas[0]?db.fichas[0].id:null;save();depois&&depois()})}
 function drawHome(){drawFichas();setTimeout(()=>{try{aplicaDemo()}catch(e){}},0);
  $('contaBox').innerHTML=conta?`Olá, <b>${esc(conta.nome)}</b><button class="ghost sm" id="contaTrocar">Sair</button>`:`<button class="ghost sm" id="contaEntrar">Entrar ou criar conta</button>`;
  const minhas=conta?camps.filter(c=>papelEm(c)):[];
@@ -3769,7 +3773,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-delc]');if
 $('campDel').addEventListener('click',()=>{const c=camps.find(x=>x.id===$('fCamp').dataset.edit);if(!c||papelEm(c)!=='mestre')return;$('dlgCamp').close();$('dcNome').textContent=c.nome;$('dcConf').value='';$('dcOk').disabled=true;$('dlgDelCamp').dataset.id=c.id;$('dlgDelCamp').showModal();$('dcConf').focus()});
 $('dcConf').addEventListener('input',e=>{e.stopPropagation();const c=camps.find(x=>x.id===$('dlgDelCamp').dataset.id);$('dcOk').disabled=!c||e.target.value.trim().toLowerCase()!==c.nome.trim().toLowerCase()});
 $('dcCancel').addEventListener('click',()=>$('dlgDelCamp').close());
-$('dcOk').addEventListener('click',()=>{const id=$('dlgDelCamp').dataset.id,c=camps.find(x=>x.id===id);if(!c||papelEm(c)!=='mestre')return;const npcs=new Set(c.npcs||[]);db.fichas=db.fichas.filter(f=>!npcs.has(f.id));if(npcs.has(db.atual))db.atual=db.fichas[0]?.id||null;save();camps=camps.filter(x=>x.id!==id);saveC();$('dlgDelCamp').close();ctx={...(ctx||{}),camp:null};irPara('home');toast('Campanha excluída',c.nome,'','')});
+$('dcOk').addEventListener('click',()=>{const id=$('dlgDelCamp').dataset.id,c=camps.find(x=>x.id===id);if(!c||papelEm(c)!=='mestre')return;const npcs=new Set(c.npcs||[]);db.fichas=db.fichas.filter(f=>!npcs.has(f.id));nvApagar('f',[...npcs]);nvApagar('c',[id]);if(npcs.has(db.atual))db.atual=db.fichas[0]?.id||null;save();camps=camps.filter(x=>x.id!==id);saveC();$('dlgDelCamp').close();ctx={...(ctx||{}),camp:null};irPara('home');toast('Campanha excluída',c.nome,'','')});
 $('cNovoNpc').addEventListener('click',()=>{const c=campAtual();if(!c||!staff(c))return;const n=nova();n.tipo='npc';n.dono=conta.nome;db.fichas.push(n);c.npcs.push(n.id);saveC();db.atual=n.id;save();irPara('ficha');$('i_nome')?.focus()});
 $('ctxSalvar').addEventListener('click',()=>{save();const b=$('ctxSalvar');b.textContent='Salvo ✓';setTimeout(()=>b.textContent='Salvar',1500)});
 $('ctxAdd').addEventListener('click',()=>{if(!conta){pedirConta(abrirAdd);return}abrirAdd()});
