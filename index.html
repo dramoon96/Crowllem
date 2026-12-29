@@ -725,7 +725,7 @@ mark.lvMk{background:color-mix(in srgb,var(--teal) 45%,transparent);color:inheri
 #vFicha.transf .card h2::before,#vFicha.transf .card h2::after,#vFicha.transf .card .ch h2::before,#vFicha.transf .card .ch h2::after{display:none!important;content:none!important}
 @media(max-width:700px){#vFicha.transf .card h2,#vFicha.transf .card .ch h2,#vFicha.transf #secObs h2{padding:2px 0!important;font-size:15px!important}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1E0912"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Crowllem"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1E0912"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Crowllem"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head>
 <body>
 
 <style>
@@ -3981,6 +3981,20 @@ h?.ready?h.ready(start):start(null);
   if(inst){inst.prompt();inst.userChoice.finally(()=>{inst=null;botoes()})}
   else{try{aviso3('Instalar no iPhone','Toque em Compartilhar (o quadrado com a seta) e depois em “Adicionar à Tela de Início”.')}catch(_){alert('Toque em Compartilhar e depois em “Adicionar à Tela de Início”.')}}},true);
  document.addEventListener('DOMContentLoaded',botoes);botoes();
+ /* cartão "Baixar o Crowllem" na tela inicial */
+ function instrucoes(){const ua=navigator.userAgent;
+  if(/iphone|ipad|ipod/i.test(ua))return['Baixar no iPhone ou iPad','No Safari, toque em Compartilhar (o quadrado com a seta para cima) e depois em “Adicionar à Tela de Início”. O Crowllem aparece com o ícone do corvo.'];
+  if(/OPR\/|Opera|Firefox|FxiOS/i.test(ua)&&!/Android/i.test(ua))return['Use o Chrome ou o Edge para baixar','Este navegador não instala sites como aplicativo. Abra dramoon96.github.io/Crowllem no Google Chrome ou no Microsoft Edge e clique em “Baixar o Crowllem” de novo.'];
+  if(/Android/i.test(ua))return['Baixar no Android','No Chrome, toque no menu ⋮ e depois em “Instalar app” (ou “Adicionar à tela inicial”).'];
+  return['Baixar no computador','Clique no ícone de instalar na ponta direita da barra de endereço (um monitor com seta) ou abra o menu ⋮ e escolha “Instalar Crowllem”. Se não aparecer, o app talvez já esteja instalado.']}
+ function cartao(){if(ehApp||document.getElementById('pwaCard'))return;const ref=document.getElementById('oLivro');if(!ref)return;
+  const c=document.createElement('button');c.type='button';c.className='livroCard';c.id='pwaCard';
+  c.innerHTML='<span class="lcIco" style="padding:0;flex:none;width:52px;height:52px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px;display:block"></span><span class="lcTxt"><b>📲 Baixar o Crowllem</b><span>Instale como aplicativo no computador ou no celular, com o ícone do corvo. Funciona sem internet e atualiza sozinho.</span></span><span class="lcSeta" aria-hidden="true">›</span>';
+  c.addEventListener('click',()=>{if(inst){inst.prompt();inst.userChoice.finally(()=>{inst=null})}else{const [t,m]=instrucoes();try{aviso3(t,m)}catch(_){alert(t+'\n\n'+m)}}});
+  ref.after(c)}
+ document.addEventListener('DOMContentLoaded',cartao);cartao();
+ window.addEventListener('appinstalled',()=>{const c=document.getElementById('pwaCard');if(c)c.remove()});
+
  /* o botão Atualizar também procura versão nova */
  document.addEventListener('click',e=>{if(e.target.closest('[data-recarregar]')&&reg&&navigator.onLine)reg.update().catch(()=>{})},true);
 })();
