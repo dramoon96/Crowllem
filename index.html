@@ -2203,6 +2203,9 @@ async function nvPuxar(){const u=nv.uid,E=nvEnv();nv.puxou[u]=nv.puxou[u]||{};le
   if(falta.size){const ids=[...falta].slice(0,60).map(id=>'"'+String(id).replace(/"/g,'')+'"').join(',');const r=await nvFetch(`/rest/v1/fichas?select=id,dados,apagada,atualizada,dono_id&id=in.(${ids})`);if(r.ok){for(const row of await r.json()){if(row.apagada||db.fichas.some(f=>f.id===row.id))continue;O.f[row.id]=row.dono_id;const d=row.dados;if(row.dono_id===u)d.dono=conta.nome;db.fichas.push(d);E.f[row.id]=nvHash(d);mudou=true}}}}catch(_){}
  nvSalva();
  if(mudou){save();saveC();try{if(!$('vHome').hidden)drawHome();else if(!$('vCamp').hidden&&typeof drawCamp==='function')drawCamp();else if(fichaAberta&&!$('vFicha').hidden&&typeof all==='function'&&!document.querySelector('#vFicha :focus'))all()}catch(_){}}}
+function nvReId(tipo,x){const old=x.id,nid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);x.id=nid;const E=nvEnv();delete E[tipo][old];
+ if(tipo==='f'){for(const c of camps){for(const m of (c.membros||[])){if(m.fichaId===old)m.fichaId=nid;if(m.fichas)m.fichas=m.fichas.map(i=>i===old?nid:i)}if(c.npcs)c.npcs=c.npcs.map(i=>i===old?nid:i)}if(db.atual===old)db.atual=nid;save();saveC()}
+ else{try{x.codigo=codigo();x.codigoCo=codigo()}catch(_){}try{if(ctx&&ctx.camp===old){ctx.camp=nid;saveCtx()}}catch(_){}saveC()}nvSalva()}
 async function nvEnviar(){const E=nvEnv(),{f,c,fo,co}=nvMeus();
  for(const [tab,lista,tipo] of [['fichas',fo,'f'],['campanhas',co,'c']]){const MT=nvMortas()[tipo];for(const x of lista){const h=nvHash(x);if(!x.id||MT.includes(x.id)||E[tipo][x.id]===h)continue;nvEstado='enviando';nvPinta();
   const r=await nvFetch(`/rest/v1/${tab}?id=eq.${encodeURIComponent(x.id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({dados:x})});if(!r.ok)throw new Error('enviar');E[tipo][x.id]=h;nvSalva()}}
@@ -2212,7 +2215,9 @@ async function nvEnviar(){const E=nvEnv(),{f,c,fo,co}=nvMeus();
   if(up.length||mortos.length){nvEstado='enviando';nvPinta()}
   for(let i=0;i<up.length;i+=20){const lote=up.slice(i,i+20);
    const r=await nvFetch(`/rest/v1/${tab}?on_conflict=id`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(lote.map(([x])=>linha(x)))});
-   if(!r.ok)throw new Error('enviar');lote.forEach(([x,h])=>E[tipo][x.id]=h);nvSalva()}
+   if(r.ok){lote.forEach(([x,h])=>E[tipo][x.id]=h);nvSalva();continue}if(r.status===401)throw new Error('enviar');
+   for(const [x,h] of lote){const r1=await nvFetch(`/rest/v1/${tab}?on_conflict=id`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([linha(x)])});
+    if(r1.ok){E[tipo][x.id]=h;nvSalva()}else if(r1.status===403||r1.status===409||r1.status===400){nvReId(tipo,x)}else throw new Error('enviar')}}
   if(mortos.length){const r=await nvFetch(`/rest/v1/${tab}?id=in.(${mortos.map(id=>'"'+String(id).replace(/"/g,'')+'"').join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({apagada:true})});
    if(!r.ok)throw new Error('apagar');mortos.forEach(id=>delete E[tipo][id]);nvEnterra(tipo,mortos);D[tipo]=D[tipo].filter(id=>!mortos.includes(id));nvSalva()}}}
 async function nvCiclo(){try{adotaOrfas()}catch(_){}if(!nvAtivo()){nvEstado=conta?'sessao':'';nvPinta();return}if(nvOcup)return;if(!navigator.onLine){nvEstado='offline';nvPinta();return}
