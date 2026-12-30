@@ -2164,7 +2164,7 @@ let contaNext=null;
 /* ===== Crowllem online (Supabase): contas e fichas em qualquer aparelho ===== */
 const NV_URL='https://xnmgclbbbveysideznms.supabase.co',NV_KEY='sb_publishable_vS2_LG2K9w_EFag1iqV1JQ_Tr0KqsHz',NVK='crowllem-nuvem';
 let nv={};try{nv=JSON.parse(localStorage.getItem(NVK))||{}}catch(_){}
-nv.env=nv.env||{};nv.puxou={};nv.del=nv.del||{};nv.mortas=nv.mortas||{};
+nv.env=nv.env||{};nv.puxou={};nv.del=nv.del||{};nv.mortas=nv.mortas||{};nv.dono=nv.dono||{};
 const nvMortas=()=>{const u=nv.uid;nv.mortas[u]=nv.mortas[u]||{f:[],c:[]};return nv.mortas[u]};
 function nvEnterra(tipo,ids){const M=nvMortas();for(const id of ids)if(id&&!M[tipo].includes(id))M[tipo].push(id);if(M[tipo].length>800)M[tipo]=M[tipo].slice(-800)}
 function nvLimpaMortas(){const M=nvMortas();let n=0;const fi=db.fichas.length,ci=camps.length;db.fichas=db.fichas.filter(f=>!M.f.includes(f.id));camps=camps.filter(c=>!M.c.includes(c.id));n=fi-db.fichas.length+ci-camps.length;if(n){if(!db.fichas.some(f=>f.id===db.atual))db.atual=db.fichas[0]?db.fichas[0].id:null;save();saveC();try{if(!$('vHome').hidden)drawHome()}catch(_){}}}
@@ -2185,20 +2185,27 @@ function nvSair(){nv.at=null;nv.rt=null;nv.exp=0;nv.uid=null;nv.nome=null;nvSalv
 const nvAtivo=()=>!!(conta&&nv.at&&nv.uid&&nv.nome&&nv.nome.toLowerCase()===String(conta.nome).toLowerCase());
 const nvHash=o=>{const s=JSON.stringify(o)||'';let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
 const nvEnv=()=>{const u=nv.uid;nv.env[u]=nv.env[u]||{f:{},c:{}};return nv.env[u]};
-const nvMeus=()=>{const k=String(conta.nome).toLowerCase();return{f:db.fichas.filter(f=>String(f.dono||'').toLowerCase()===k),c:camps.filter(c=>String(c.mestre||'').toLowerCase()===k)}};
+const nvDonos=()=>{const u=nv.uid;nv.dono[u]=nv.dono[u]||{f:{},c:{}};return nv.dono[u]};
+const nvMeus=()=>{const k=String(conta.nome).toLowerCase(),O=nvDonos(),u=nv.uid;const alheio=(t,id)=>O[t][id]&&O[t][id]!==u;return{f:db.fichas.filter(f=>!alheio('f',f.id)&&String(f.dono||'').toLowerCase()===k),c:camps.filter(c=>!alheio('c',c.id)&&String(c.mestre||'').toLowerCase()===k),fo:db.fichas.filter(f=>alheio('f',f.id)),co:camps.filter(c=>alheio('c',c.id))}};
+function nvJunta(loc,rem){let m=false;loc.membros=loc.membros||[];for(const rm of (rem.membros||[])){const lm=loc.membros.find(x=>x.nome===rm.nome);if(!lm){loc.membros.push(rm);m=true}else{if(!lm.fichaId&&rm.fichaId){lm.fichaId=rm.fichaId;m=true}const fs=new Set([...(lm.fichas||[]),...(rm.fichas||[])]);if(fs.size>(lm.fichas||[]).length){lm.fichas=[...fs];m=true}}}const np=new Set([...(loc.npcs||[]),...(rem.npcs||[])]);if(np.size>(loc.npcs||[]).length){loc.npcs=[...np];m=true}const ch=x=>x.ts+'|'+(x.quem||'')+'|'+(x.txt||x.t||'');const vi=new Set((loc.log||[]).map(ch));const nov=(rem.log||[]).filter(x=>!vi.has(ch(x)));if(nov.length){loc.log=[...(loc.log||[]),...nov].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,200);m=true}return m}
 async function nvPuxar(){const u=nv.uid,E=nvEnv();nv.puxou[u]=nv.puxou[u]||{};let mudou=false,fichaAberta=false;
- for(const [tab,campo,lista,tipo] of [['fichas','dono_id',db.fichas,'f'],['campanhas','mestre_id',camps,'c']]){
+ const O=nvDonos();for(const [tab,campo,lista,tipo] of [['campanhas','mestre_id',camps,'c'],['fichas','dono_id',db.fichas,'f']]){
   const desde=nv.puxou[u][tipo]||'1970-01-01T00:00:00Z';
-  const r=await nvFetch(`/rest/v1/${tab}?select=id,dados,apagada,atualizada&${campo}=eq.${u}&atualizada=gt.${encodeURIComponent(desde)}&order=atualizada.asc&limit=500`);
+  const r=await nvFetch(`/rest/v1/${tab}?select=id,dados,apagada,atualizada,${campo}&atualizada=gt.${encodeURIComponent(desde)}&order=atualizada.asc&limit=500`);
   if(!r.ok)throw new Error('puxar');const rows=await r.json();
-  const pend=((nv.del[u]||{})[tipo])||[];for(const row of rows){if(pend.includes(row.id)&&!row.apagada){nv.puxou[u][tipo]=row.atualizada;continue}const i=lista.findIndex(x=>x.id===row.id),loc=i>=0?lista[i]:null,sujo=loc&&E[tipo][row.id]!==nvHash(loc);
+  const pend=((nv.del[u]||{})[tipo])||[];for(const row of rows){if(pend.includes(row.id)&&!row.apagada){nv.puxou[u][tipo]=row.atualizada;continue}const i=lista.findIndex(x=>x.id===row.id),loc=i>=0?lista[i]:null,sujo=loc&&E[tipo][row.id]!==nvHash(loc),meu=row[campo]===u;if(row[campo])O[tipo][row.id]=row[campo];
    if(row.apagada){if(loc){lista.splice(i,1);mudou=true}delete E[tipo][row.id];nvEnterra(tipo,[row.id])}
-   else if(!loc){const d=row.dados;if(tipo==='f')d.dono=conta.nome;lista.push(d);E[tipo][row.id]=nvHash(d);mudou=true}
-   else if(!sujo&&nvHash(row.dados)!==nvHash(loc)){const d=row.dados;if(tipo==='f')d.dono=loc.dono;lista[i]=d;E[tipo][row.id]=nvHash(d);mudou=true;if(tipo==='f'&&row.id===db.atual)fichaAberta=true}
+   else if(!loc){const d=row.dados;if(tipo==='f'&&meu)d.dono=conta.nome;if(tipo==='c'&&typeof migra==='function')migra(d);lista.push(d);E[tipo][row.id]=nvHash(d);mudou=true}
+   else if(sujo&&tipo==='c'&&nvHash(row.dados)!==E[tipo][row.id]){if(nvJunta(loc,row.dados))mudou=true}
+   else if(!sujo&&nvHash(row.dados)!==nvHash(loc)){const d=row.dados;if(tipo==='f')d.dono=meu?loc.dono:(d.dono||loc.dono);if(tipo==='c'&&typeof migra==='function')migra(d);lista[i]=d;E[tipo][row.id]=nvHash(d);mudou=true;if(tipo==='f'&&row.id===db.atual)fichaAberta=true}
    nv.puxou[u][tipo]=row.atualizada}}
+ try{const MT=nvMortas().f,tem=new Set(db.fichas.map(f=>f.id)),falta=new Set();for(const c of camps){if(!O.c[c.id])continue;for(const m of (c.membros||[]))for(const id of [m.fichaId,...(m.fichas||[])])if(id&&!tem.has(id)&&!MT.includes(id))falta.add(id);for(const id of (c.npcs||[]))if(!tem.has(id)&&!MT.includes(id))falta.add(id)}
+  if(falta.size){const ids=[...falta].slice(0,60).map(id=>'"'+String(id).replace(/"/g,'')+'"').join(',');const r=await nvFetch(`/rest/v1/fichas?select=id,dados,apagada,atualizada,dono_id&id=in.(${ids})`);if(r.ok){for(const row of await r.json()){if(row.apagada||db.fichas.some(f=>f.id===row.id))continue;O.f[row.id]=row.dono_id;const d=row.dados;if(row.dono_id===u)d.dono=conta.nome;db.fichas.push(d);E.f[row.id]=nvHash(d);mudou=true}}}}catch(_){}
  nvSalva();
  if(mudou){save();saveC();try{if(!$('vHome').hidden)drawHome();else if(!$('vCamp').hidden&&typeof drawCamp==='function')drawCamp();else if(fichaAberta&&!$('vFicha').hidden&&typeof all==='function'&&!document.querySelector('#vFicha :focus'))all()}catch(_){}}}
-async function nvEnviar(){const E=nvEnv(),{f,c}=nvMeus();
+async function nvEnviar(){const E=nvEnv(),{f,c,fo,co}=nvMeus();
+ for(const [tab,lista,tipo] of [['fichas',fo,'f'],['campanhas',co,'c']]){const MT=nvMortas()[tipo];for(const x of lista){const h=nvHash(x);if(!x.id||MT.includes(x.id)||E[tipo][x.id]===h)continue;nvEstado='enviando';nvPinta();
+  const r=await nvFetch(`/rest/v1/${tab}?id=eq.${encodeURIComponent(x.id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({dados:x})});if(!r.ok)throw new Error('enviar');E[tipo][x.id]=h;nvSalva()}}
  for(const [tab,lista,tipo,linha] of [['fichas',f,'f',x=>({id:x.id,dono_id:nv.uid,dados:x,apagada:false})],['campanhas',c,'c',x=>({id:x.id,mestre_id:nv.uid,codigo:x.codigo||null,codigo_co:x.codigoCo||null,dados:x,apagada:false})]]){
   const MT=nvMortas()[tipo],PD=((nv.del[nv.uid]||{})[tipo])||[];const up=lista.map(x=>[x,nvHash(x)]).filter(([x,h])=>x.id&&!MT.includes(x.id)&&!PD.includes(x.id)&&E[tipo][x.id]!==h);
   const vivos=new Set((tipo==='f'?db.fichas:camps).map(x=>x.id)),D=nv.del[nv.uid]=nv.del[nv.uid]||{f:[],c:[]},mortos=(D[tipo]||[]).filter(id=>!vivos.has(id));
@@ -3763,8 +3770,12 @@ $('fConta').addEventListener('submit',async e=>{e.preventDefault();const n=$('co
  }finally{okB.disabled=false}});
 $('capaPick').addEventListener('click',()=>$('capaIn').click());$('capaIn').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(fl)cortaQuadrado(fl,400,u=>{capaTmp=u;pintaCapa()})});
 $('fCamp').addEventListener('submit',e=>{e.preventDefault();const n=$('campNome').value.trim();if(!n)return;const ed=$('fCamp').dataset.edit;if(ed){const c=camps.find(x=>x.id===ed);if(c){c.nome=n;c.desc=$('campDesc').value.trim();c.sistema=$('campSis').value;c.capa=capaTmp;saveC()}$('dlgCamp').close();drawCamp();return}const c=migra({id:Date.now().toString(36),codigo:codigo(),nome:n,desc:$('campDesc').value.trim(),sistema:$('campSis').value,capa:capaTmp,mestre:conta.nome,membros:[],npcs:[],log:[],notas:'',criada:Date.now()});camps.push(c);saveC();$('dlgCamp').close();ctx={...(ctx||{}),camp:c.id,teste:false};irPara('camp')});
-$('fJoin').addEventListener('submit',e=>{e.preventDefault();const cod=$('joinCod').value.trim().replace(/^.*#convite=/i,'').toUpperCase().replace(/^([A-Z0-9]{3})([A-Z0-9]{4})$/,'$1-$2');const c=camps.find(x=>x.codigo===cod||x.codigoCo===cod);const comoCo=c&&c.codigoCo===cod;
- if(!c){$('joinErr').textContent='Não achei essa campanha. No protótipo, só funcionam códigos de campanhas criadas neste aparelho.';return}
+$('fJoin').addEventListener('submit',async e=>{e.preventDefault();const cod=$('joinCod').value.trim().replace(/^.*#convite=/i,'').toUpperCase().replace(/^([A-Z0-9]{3})([A-Z0-9]{4})$/,'$1-$2');let c=camps.find(x=>x.codigo===cod||x.codigoCo===cod);
+ if(!c){if(!nvAtivo()){$('joinErr').textContent=navigator.onLine?'Entre na sua conta para achar campanhas criadas em outros aparelhos.':'Sem internet: conecte-se para entrar na campanha de outra pessoa.';return}
+  $('joinErr').textContent='Procurando a campanha…';let res=null;try{const r=await nvFetch('/rest/v1/rpc/crowllem_entrar_campanha',{method:'POST',body:JSON.stringify({p_codigo:cod})});if(!r.ok)throw new Error(String(r.status));res=await r.json()}catch(err){$('joinErr').textContent='Não consegui falar com a nuvem agora. Tente de novo em instantes.';return}
+  if(!res||!res.dados){$('joinErr').textContent='Não achei essa campanha. Confira o código com o mestre (ele precisa estar com a conta aberta para a campanha ir para a nuvem).';return}
+  c=camps.find(x=>x.id===res.id);if(!c){c=migra(res.dados);camps.push(c)}nvDonos().c[c.id]=res.mestre_id;nvEnv().c[c.id]=nvHash(c);nvSalva();$('joinErr').textContent=''}
+ const comoCo=c.codigoCo===cod;
  if(c.mestre!==conta.nome){const ja=c.membros.find(m=>m.nome===conta.nome);if(comoCo){if(ja)ja.papel='co';else c.membros.push({nome:conta.nome,papel:'co'})}else if(!ja){const f=nova();f.dono=conta.nome;db.fichas.push(f);save();c.membros.push({nome:conta.nome,fichaId:f.id,papel:'player'})}saveC()}
  $('dlgJoin').close();ctx={...(ctx||{}),camp:c.id,teste:false};irPara('camp')});
 $('cVoltar').addEventListener('click',()=>irPara('home'));
